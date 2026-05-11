@@ -1,0 +1,267 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans)}
+.wrap{padding:1rem 0}
+h2.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.top{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;margin-bottom:1rem}
+.score-box{font-size:14px;color:var(--color-text-secondary)}
+.score-box span{font-size:18px;font-weight:500;color:var(--color-text-primary)}
+.btn{font-size:13px;padding:6px 14px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:transparent;color:var(--color-text-primary);cursor:pointer}
+.btn:hover{background:var(--color-background-secondary)}
+.grid-wrap{overflow-x:auto;margin-bottom:1.5rem}
+table.grid{border-collapse:collapse}
+table.grid td{width:34px;height:34px;border:0.5px solid var(--color-border-tertiary);position:relative;font-size:12px;font-weight:500;text-align:center;vertical-align:middle;background:var(--color-background-primary)}
+table.grid td.empty{background:var(--color-background-tertiary);border-color:transparent}
+table.grid td .num{position:absolute;top:1px;left:2px;font-size:8px;color:var(--color-text-secondary);line-height:1}
+table.grid td input{width:100%;height:100%;border:none;background:transparent;text-align:center;font-size:14px;font-weight:500;color:var(--color-text-primary);text-transform:uppercase;caret-color:var(--color-text-primary);outline:none;cursor:pointer;padding:0}
+table.grid td.correct{background:#EAF3DE}
+table.grid td.wrong{background:#FCEBEB}
+table.grid td.active input{background:rgba(55,138,221,0.12)}
+.clues{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+@media(max-width:500px){.clues{grid-template-columns:1fr}}
+.clue-group h3{font-size:14px;font-weight:500;color:var(--color-text-secondary);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em}
+.clue-item{font-size:13px;color:var(--color-text-primary);padding:4px 0;line-height:1.5;cursor:pointer;border-radius:4px}
+.clue-item:hover{color:var(--color-text-info)}
+.clue-item.active-clue{font-weight:500;color:var(--color-text-info)}
+.clue-num{font-weight:500;margin-right:4px}
+.msg{font-size:14px;color:var(--color-text-secondary);margin-top:8px;min-height:20px}
+</style>
+<div class="wrap">
+<h2 class="sr-only">Crucigrama sobre el MEDIT — Metodología Campo de Aprendizaje</h2>
+<div class="top">
+  <div class="score-box">Correctas: <span id="score">0</span> / 20</div>
+  <button class="btn" onclick="checkAll()">Verificar</button>
+  <button class="btn" onclick="revealAll()">Revelar</button>
+  <button class="btn" onclick="resetAll()">Reiniciar</button>
+</div>
+<div class="grid-wrap"><table class="grid" id="tbl"></table></div>
+<div class="msg" id="msg"></div>
+<div class="clues">
+  <div>
+    <h3>Horizontal →</h3>
+    <div id="across"></div>
+  </div>
+  <div>
+    <h3>Vertical ↓</h3>
+    <div id="down"></div>
+  </div>
+</div>
+</div>
+<script>
+const ROWS=22,COLS=22;
+
+const words=[
+  {word:"MEDIT",      dir:"A",r:0,c:0,  num:1,  clue:"Sigla del Modelo Educativo Digital Transmoderno"},
+  {word:"METODOLOGIA",dir:"D",r:0,c:4,  num:2,  clue:"Conjunto de aspectos operativos del proceso de aprendizaje"},
+  {word:"PLANEACION", dir:"A",r:2,c:0,  num:3,  clue:"Primera fase: diseño del Plan de Aprendizaje Digital (PAD)"},
+  {word:"EVALUACION", dir:"D",r:2,c:9,  num:4,  clue:"Proceso analítico que recolecta y analiza datos para retroalimentar"},
+  {word:"EXPERIENCIAS",dir:"A",r:4,c:0, num:5,  clue:"Involucran sentimientos, emociones y relaciones en el aprendizaje"},
+  {word:"REALIDAD",   dir:"D",r:4,c:11, num:6,  clue:"Comprende persona, aula, cultura, familia, naturaleza, institución y sociedad"},
+  {word:"PARTICIPACION",dir:"A",r:6,c:0,num:7,  clue:"Actitud positiva, activa, constructiva y colaborativa del sujeto actuante"},
+  {word:"TECNOLOGIA", dir:"D",r:6,c:13, num:8,  clue:"Eje del MEDIT que permite captar el fenómeno educativo en datos"},
+  {word:"MOODLE",     dir:"A",r:8,c:0,  num:9,  clue:"Plataforma LMS usada en la Universidad de Cundinamarca para los campos de aprendizaje"},
+  {word:"APRENDIZAJE",dir:"D",r:7,c:5,  num:10, clue:"Acto mejorado producto de experiencias, problemas y comportamientos"},
+  {word:"RETROALIMENTACION",dir:"A",r:10,c:0,num:11,clue:"Fase 8: proceso constructivo en que el participante reflexiona sobre logros y debilidades"},
+  {word:"COLABORATIVO",dir:"A",r:12,c:0,num:12, clue:"Tipo de trabajo que trasciende al grupal y garantiza que la labor de uno sea vital para todos"},
+  {word:"DATOS",      dir:"D",r:12,c:12,num:13, clue:"Unidades de información registradas para análisis según Krippendorff"},
+  {word:"CUNDINAMARCA",dir:"A",r:14,c:0,num:14, clue:"Departamento desde el cual el MEDIT irradia su propuesta educativa al mundo"},
+  {word:"AUTONOMIA",  dir:"D",r:14,c:12,num:15, clue:"Capacidad que desarrolla el estudiante mediante la participación activa"},
+  {word:"GESTOR",     dir:"A",r:16,c:0, num:16, clue:"Rol del profesor en el MEDIT: ___ de conocimiento y del aprendizaje"},
+  {word:"PAD",        dir:"D",r:15,c:5, num:17, clue:"Sigla del Plan de Aprendizaje Digital, inicio de la Metodología"},
+  {word:"LIBERTAD",   dir:"A",r:18,c:0, num:18, clue:"Uno de los cuatro fines formativos del MEDIT junto con la vida, valores democráticos y civilidad"},
+  {word:"INNOVACION", dir:"D",r:16,c:9, num:19, clue:"Junto con el emprendimiento, florece en la interacción tecnológica del campo de aprendizaje"},
+  {word:"CIVILIDAD",  dir:"A",r:20,c:0, num:20, clue:"Valor democrático que forma parte del propósito educativo del MEDIT"},
+];
+
+const grid=Array.from({length:ROWS},()=>Array(COLS).fill(null));
+const answers=Array.from({length:ROWS},()=>Array(COLS).fill(''));
+
+words.forEach(w=>{
+  for(let i=0;i<w.word.length;i++){
+    const r=w.dir==='A'?w.r:w.r+i;
+    const c=w.dir==='A'?w.c+i:w.c;
+    if(r<ROWS&&c<COLS){
+      if(!grid[r][c])grid[r][c]={num:null};
+      answers[r][c]=w.word[i];
+    }
+  }
+  grid[w.r][w.c].num=w.num;
+});
+
+const tbl=document.getElementById('tbl');
+let inputs={};
+let activeWord=null;
+
+function buildGrid(){
+  tbl.innerHTML='';
+  for(let r=0;r<ROWS;r++){
+    const tr=document.createElement('tr');
+    for(let c=0;c<COLS;c++){
+      const td=document.createElement('td');
+      if(!grid[r][c]){td.className='empty';}
+      else{
+        if(grid[r][c].num){
+          const n=document.createElement('span');
+          n.className='num';n.textContent=grid[r][c].num;
+          td.appendChild(n);
+        }
+        const inp=document.createElement('input');
+        inp.maxLength=1;inp.type='text';
+        inp.dataset.r=r;inp.dataset.c=c;
+        inp.addEventListener('input',e=>handleInput(e,r,c));
+        inp.addEventListener('keydown',e=>handleKey(e,r,c));
+        inp.addEventListener('focus',()=>highlight(r,c));
+        td.appendChild(inp);
+        inputs[r+','+c]=inp;
+      }
+      tr.appendChild(td);
+    }
+    tbl.appendChild(tr);
+  }
+}
+
+function highlight(r,c){
+  Object.keys(inputs).forEach(k=>{
+    const td=inputs[k].parentElement;
+    td.classList.remove('active');
+  });
+  const w=findWord(r,c);
+  if(!w)return;
+  activeWord=w;
+  for(let i=0;i<w.word.length;i++){
+    const wr=w.dir==='A'?w.r:w.r+i;
+    const wc=w.dir==='A'?w.c+i:w.c;
+    const inp=inputs[wr+','+wc];
+    if(inp)inp.parentElement.classList.add('active');
+  }
+  document.querySelectorAll('.clue-item').forEach(el=>el.classList.remove('active-clue'));
+  const cl=document.querySelector('.clue-item[data-num="'+w.num+'"][data-dir="'+w.dir+'"]');
+  if(cl){cl.classList.add('active-clue');cl.scrollIntoView({block:'nearest'});}
+}
+
+function findWord(r,c){
+  let best=null;
+  words.forEach(w=>{
+    for(let i=0;i<w.word.length;i++){
+      const wr=w.dir==='A'?w.r:w.r+i;
+      const wc=w.dir==='A'?w.c+i:w.c;
+      if(wr===r&&wc===c){if(!best||w.word.length>best.word.length)best=w;}
+    }
+  });
+  return best;
+}
+
+function handleInput(e,r,c){
+  const val=e.target.value.toUpperCase().replace(/[^A-Z]/g,'');
+  e.target.value=val;
+  if(val&&activeWord){
+    const w=activeWord;
+    for(let i=0;i<w.word.length;i++){
+      const wr=w.dir==='A'?w.r:w.r+i;
+      const wc=w.dir==='A'?w.c+i:w.c;
+      if(wr===r&&wc===c){
+        const nr=w.dir==='A'?r:r+1;
+        const nc=w.dir==='A'?c+1:c;
+        const next=inputs[nr+','+nc];
+        if(next){next.focus();}
+      }
+    }
+  }
+}
+
+function handleKey(e,r,c){
+  if(e.key==='Backspace'&&!e.target.value){
+    if(activeWord){
+      const w=activeWord;
+      for(let i=0;i<w.word.length;i++){
+        const wr=w.dir==='A'?w.r:w.r+i;
+        const wc=w.dir==='A'?w.c+i:w.c;
+        if(wr===r&&wc===c&&i>0){
+          const pr=w.dir==='A'?r:r-1;
+          const pc=w.dir==='A'?c-1:c;
+          const prev=inputs[pr+','+pc];
+          if(prev){prev.focus();prev.value='';}
+        }
+      }
+    }
+  }
+  if(e.key==='ArrowRight'){const n=inputs[r+','+(c+1)];if(n){n.focus();e.preventDefault();}}
+  if(e.key==='ArrowLeft'){const n=inputs[r+','+(c-1)];if(n){n.focus();e.preventDefault();}}
+  if(e.key==='ArrowDown'){const n=inputs[(r+1)+','+c];if(n){n.focus();e.preventDefault();}}
+  if(e.key==='ArrowUp'){const n=inputs[(r-1)+','+c];if(n){n.focus();e.preventDefault();}}
+}
+
+function checkAll(){
+  let correct=0;
+  Object.keys(inputs).forEach(k=>{
+    const[r,c]=k.split(',').map(Number);
+    const inp=inputs[k];
+    const td=inp.parentElement;
+    td.classList.remove('correct','wrong');
+    if(inp.value){
+      if(inp.value.toUpperCase()===answers[r][c]){td.classList.add('correct');correct++;}
+      else td.classList.add('wrong');
+    }
+  });
+  const total=Object.keys(inputs).length;
+  let wordsDone=0;
+  words.forEach(w=>{
+    let ok=true;
+    for(let i=0;i<w.word.length;i++){
+      const r=w.dir==='A'?w.r:w.r+i;
+      const c=w.dir==='A'?w.c+i:w.c;
+      const inp=inputs[r+','+c];
+      if(!inp||inp.value.toUpperCase()!==w.word[i])ok=false;
+    }
+    if(ok)wordsDone++;
+  });
+  document.getElementById('score').textContent=wordsDone;
+  document.getElementById('msg').textContent=wordsDone===20?'¡Felicitaciones! Completaste todo el crucigrama.':wordsDone>0?'Sigue así, vas por buen camino.':'Revisa tus respuestas.';
+}
+
+function revealAll(){
+  Object.keys(inputs).forEach(k=>{
+    const[r,c]=k.split(',').map(Number);
+    inputs[k].value=answers[r][c];
+    inputs[k].parentElement.classList.add('correct');
+    inputs[k].parentElement.classList.remove('wrong');
+  });
+  document.getElementById('score').textContent=20;
+  document.getElementById('msg').textContent='Respuestas reveladas.';
+}
+
+function resetAll(){
+  Object.keys(inputs).forEach(k=>{
+    inputs[k].value='';
+    inputs[k].parentElement.classList.remove('correct','wrong','active');
+  });
+  document.getElementById('score').textContent=0;
+  document.getElementById('msg').textContent='';
+  activeWord=null;
+}
+
+function buildClues(){
+  const ac=document.getElementById('across');
+  const dn=document.getElementById('down');
+  const aWords=words.filter(w=>w.dir==='A').sort((a,b)=>a.num-b.num);
+  const dWords=words.filter(w=>w.dir==='D').sort((a,b)=>a.num-b.num);
+  aWords.forEach(w=>{
+    const d=document.createElement('div');
+    d.className='clue-item';d.dataset.num=w.num;d.dataset.dir='A';
+    d.innerHTML='<span class="clue-num">'+w.num+'.</span>'+w.clue;
+    d.onclick=()=>{const inp=inputs[w.r+','+w.c];if(inp){inp.focus();}};
+    ac.appendChild(d);
+  });
+  dWords.forEach(w=>{
+    const d=document.createElement('div');
+    d.className='clue-item';d.dataset.num=w.num;d.dataset.dir='D';
+    d.innerHTML='<span class="clue-num">'+w.num+'.</span>'+w.clue;
+    d.onclick=()=>{const inp=inputs[w.r+','+w.c];if(inp){inp.focus();}};
+    dn.appendChild(d);
+  });
+}
+
+buildGrid();
+buildClues();
+</script>
