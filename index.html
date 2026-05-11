@@ -179,7 +179,6 @@
         <div>Correctas: <span id="score">0</span> / 20</div>
         <div>
           <button class="btn" onclick="checkAll()">Verificar</button>
-          <button class="btn" onclick="revealAll()">Revelar</button>
           <button class="btn" onclick="resetAll()">Reiniciar</button>
         </div>
       </div>
@@ -377,14 +376,6 @@
       document.getElementById('msg').textContent = done === 20 ? '¡Excelente! Todo correcto.' : 'Sigue revisando.';
     }
 
-    function revealAll() {
-      Object.keys(inputs).forEach(k => {
-        const [r,c] = k.split(',').map(Number);
-        inputs[k].value = answers[r][c];
-        inputs[k].parentElement.classList.add('correct');
-      });
-      document.getElementById('score').textContent = 20;
-    }
 
     function resetAll() {
       Object.values(inputs).forEach(i => {
