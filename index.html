@@ -16,8 +16,23 @@
       --text: #0f291f;
       --muted: #3d6b5a;
       --cell: #ffffff;
+      --cell-text: #0f291f;
       --radius: 14px;
       --shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+      --border: #cbd5e1;
+    }
+
+    body.dark {
+      --bg: #022c22;
+      --bg-deep: #011c16;
+      --surface: #06211b;
+      --surface-2: #0a2d25;
+      --text: #ecfdf5;
+      --muted: #a7f3d0;
+      --cell: #0d3d32;
+      --cell-text: #ffffff;
+      --border: #1a5c4d;
+      --shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -68,9 +83,10 @@
       font-weight: 600;
       padding: 0.5rem 1rem;
       border-radius: 8px;
-      border: 1px solid #cbd5e1;
+      border: 1px solid var(--border);
       cursor: pointer;
-      background: white;
+      background: var(--surface);
+      color: var(--text);
       transition: all 0.1s;
     }
 
@@ -94,9 +110,9 @@
     table.grid td {
       width: 36px;
       height: 36px;
-      border: 1px solid #cbd5e1;
+      border: 1px solid var(--border);
       position: relative;
-      background: white;
+      background: var(--cell);
     }
 
     table.grid td.block {
@@ -125,14 +141,18 @@
       font-size: 16px;
       font-weight: 700;
       text-transform: uppercase;
-      color: var(--text);
+      color: var(--cell-text);
       outline: none;
       padding: 0;
     }
 
-    table.grid td.tile.active { background: #e0f2fe; }
-    table.grid td.tile.correct { background: #dcfce7; }
-    table.grid td.tile.wrong { background: #fee2e2; }
+    table.grid td.tile.active { background: #bae6fd; }
+    table.grid td.tile.correct { background: #bbf7d0; }
+    table.grid td.tile.wrong { background: #fecaca; }
+
+    body.dark table.grid td.tile.active { background: #075985; }
+    body.dark table.grid td.tile.correct { background: #064e3b; }
+    body.dark table.grid td.tile.wrong { background: #7f1d1d; }
 
     .clues {
       display: grid;
@@ -178,6 +198,7 @@
       <div class="toolbar">
         <div>Correctas: <span id="score">0</span> / 20</div>
         <div>
+          <button class="btn" onclick="toggleTheme()" id="themeBtn">Oscuro</button>
           <button class="btn" onclick="checkAll()">Verificar</button>
           <button class="btn" onclick="resetAll()">Reiniciar</button>
         </div>
@@ -399,8 +420,24 @@
       });
     }
 
+    function toggleTheme() {
+      document.body.classList.toggle('dark');
+      const isDark = document.body.classList.contains('dark');
+      localStorage.setItem('theme', isDark ? 'dark' : 'light');
+      document.getElementById('themeBtn').textContent = isDark ? 'Claro' : 'Oscuro';
+    }
+
+    function loadTheme() {
+      const theme = localStorage.getItem('theme');
+      if (theme === 'dark') {
+        document.body.classList.add('dark');
+        document.getElementById('themeBtn').textContent = 'Claro';
+      }
+    }
+
     buildGrid();
     buildClues();
+    loadTheme();
   </script>
 </body>
 </html>
